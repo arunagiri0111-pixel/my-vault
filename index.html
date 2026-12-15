@@ -154,14 +154,14 @@ function screen(){
   const fresh=!stored();
   $('pw2').classList.toggle('hide',!fresh); $('pw2l').classList.toggle('hide',!fresh);
   $('unlock').textContent=fresh?'Create vault':'Unlock';
-  $('hint').textContent=fresh?'Set a master password (12+ characters). If you forget it, the data cannot be recovered.':'Welcome back. Enter your master password.';
+  $('hint').textContent=fresh?'Set a master password (8+ characters). If you forget it, the data cannot be recovered.':'Welcome back. Enter your master password.';
 }
 async function unlock(){
   const pw=$('pw').value;
   say('Please wait...');
   try{
     if(!stored()){
-      if(pw.length<12) return say('Use at least 12 characters.');
+      if(pw.length<8) return say('Use at least 8 characters.');
       if(pw!==$('pw2').value) return say('Passwords do not match.');
       salt=rand(16); key=await derive(pw,salt); items=[]; pin=''; await save();
     }else{
