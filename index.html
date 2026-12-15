@@ -1,147 +1,387 @@
 <!doctype html>
 <html lang="en"><head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#1B2A3A">
+<meta name="color-scheme" content="light dark">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>My Vault</title>
+<script>
+/* Apply saved theme before first paint (no flash). Theme choice is not secret, so it is kept outside the encrypted vault. */
+try{const t=localStorage.getItem('myvault.theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch(e){}
+</script>
 <style>
-:root{--bg:#f4f6fb;--card:#fff;--ink:#172033;--mute:#667085;--line:#d8deea;--main:#3050d0;--soft:#e9edfb;--bad:#b42318}
-@media (prefers-color-scheme:dark){:root{--bg:#10141f;--card:#1b2130;--ink:#eef1f8;--mute:#9aa4b8;--line:#323b50;--main:#4b6bea;--soft:#27304a;--bad:#f97066}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px system-ui,sans-serif}
-main{max-width:520px;margin:auto;padding:16px 16px 110px}
-h2{margin:0;font-size:22px}
-h3{margin:0 0 8px}
-header{display:flex;justify-content:space-between;align-items:center;min-height:48px;margin-bottom:12px}
-label{display:block;font-size:13px;color:var(--mute);margin-top:10px}
-input,textarea,button{font:inherit;width:100%;min-height:48px;padding:12px 14px;margin:5px 0;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
-button{background:var(--main);color:#fff;border:0;font-weight:600;cursor:pointer}
-button.alt{background:var(--soft);color:var(--ink)}
-button.bad{background:none;color:var(--bad)}
-button.small{width:auto;min-height:40px;padding:8px 16px}
-.check{display:flex;align-items:center;gap:8px}
-.check input{width:20px;min-height:20px;margin:0}
-#lock{text-align:center;padding-top:24px}
-#lock label{text-align:left}
-#lock label.check{margin:8px 0}
-.big{font-size:56px}
-.card{background:var(--card);border-radius:16px;padding:14px;margin:12px 0;box-shadow:0 1px 4px #0002}
-.head{display:flex;gap:12px;align-items:center;overflow-wrap:anywhere;margin-bottom:8px}
-.head>div:last-child{min-width:0}
-.dot{flex:none;width:44px;height:44px;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-weight:700;font-size:18px}
-.row{display:flex;gap:8px}
-.row button{font-size:15px;padding:10px 6px}
-.empty{text-align:center;color:var(--mute);padding:40px 12px}
-.hide{display:none!important}
-#add{position:fixed;right:max(16px,calc(50% - 244px));bottom:20px;width:auto;border-radius:30px;padding:14px 22px;box-shadow:0 4px 14px #0005}
-#form{position:fixed;inset:0;z-index:2;overflow:auto;background:var(--bg);padding:16px max(16px,calc(50% - 244px)) 90px}
-#msg{position:fixed;z-index:3;left:16px;right:16px;bottom:90px;max-width:488px;margin:auto;padding:12px;border-radius:12px;background:#172033;color:#fff;text-align:center;box-shadow:0 4px 14px #0005}
-#msg:empty{display:none}
-small{color:var(--mute)}
-.item{display:flex;align-items:center;gap:12px;padding:10px 12px;margin:8px 0}
-.item .head{flex:1;min-width:0;margin:0;background:none;color:var(--ink);text-align:left;font-weight:400;padding:0}
-.item .head>div:last-child{overflow:hidden}
-.item .head b,.item .head small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.item>button.copy{width:auto;flex:none;margin:0}
-details summary{padding:12px 0;color:var(--mute);cursor:pointer}
-header .tools{display:flex;gap:8px}
-button.icon{width:44px;min-height:44px;padding:10px;margin:0;flex:none;background:var(--soft);color:var(--ink);display:grid;place-items:center}
-button.icon svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.item{display:block;padding:10px 12px}
-.item .head{width:100%}
-.line{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding:8px 0;margin-top:8px}
-.line>div{flex:1;min-width:0;overflow-wrap:anywhere}
-.line small{display:block}
-.line button.icon{background:none}
-.foot{display:flex;justify-content:flex-end}
-dialog{border:0;border-radius:16px;padding:18px;width:min(340px,92vw);background:var(--card);color:var(--ink)}
-dialog::backdrop{background:#0008}
-#settings{position:fixed;inset:0;z-index:2;overflow:auto;background:var(--bg);padding:16px max(16px,calc(50% - 244px)) 90px}
-</style></head><body><main>
-<header><h2>My Vault</h2><div id="tools" class="tools hide">
-  <button id="eye" class="icon" aria-label="Show passwords"></button>
-  <button id="gear" class="icon" aria-label="Settings"></button>
-  <button id="lockbtn" class="icon" aria-label="Lock"></button>
-</div></header>
-<div id="msg" role="status"></div>
+/* ---------- Colours (all text pairs checked for 4.5:1 contrast) ---------- */
+:root{
+  --bg:#f3f5f9;--card:#fff;--ink:#111827;--mute:#4b5563;--line:#d5dbe5;
+  --main:#2f4fd0;--main-ink:#fff;--link:#2f4fd0;--soft:#e6ebfa;--soft-ink:#1e2a5a;
+  --bad:#b42318;--bad-bg:#c0262d;--good:#067647;--toast:#111827;--toast-ink:#fff;
+  --shadow:0 1px 3px #0000001a,0 1px 2px #0000000f;--focus:#2f4fd0;
+  --r:14px;--gap:16px;color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){
+  --bg:#0f131c;--card:#1a2030;--ink:#eef1f7;--mute:#a9b2c4;--line:#2f3850;
+  --main:#3d5be0;--main-ink:#fff;--link:#a7b8ff;--soft:#262f46;--soft-ink:#e3e8ff;
+  --bad:#ff8f86;--bad-bg:#c0262d;--good:#5fe09a;--toast:#eef1f7;--toast-ink:#111827;
+  --shadow:0 1px 3px #0006;--focus:#a7b8ff;color-scheme:dark}}
+:root[data-theme=dark]{
+  --bg:#0f131c;--card:#1a2030;--ink:#eef1f7;--mute:#a9b2c4;--line:#2f3850;
+  --main:#3d5be0;--main-ink:#fff;--link:#a7b8ff;--soft:#262f46;--soft-ink:#e3e8ff;
+  --bad:#ff8f86;--bad-bg:#c0262d;--good:#5fe09a;--toast:#eef1f7;--toast-ink:#111827;
+  --shadow:0 1px 3px #0006;--focus:#a7b8ff;color-scheme:dark}
 
-<section id="lock">
-  <div class="big">&#128274;</div>
-  <small id="hint"></small>
-  <label for="pw">Master password</label>
-  <input id="pw" type="password" autocomplete="off">
-  <label for="pw2" id="pw2l">Type it again</label>
-  <input id="pw2" type="password" autocomplete="off">
-  <label class="check"><input type="checkbox" id="showpw"> Show password</label>
-  <button id="unlock">Unlock</button>
-  <button id="restore" class="alt">Restore from backup file</button>
-  <input id="file" type="file" accept=".json" class="hide">
+/* ---------- Base ---------- */
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:hidden}
+main{max-width:560px;margin:auto;padding:0 16px calc(120px + env(safe-area-inset-bottom))}
+h1,h2,h3{margin:0;line-height:1.25}
+p{margin:0}
+.hide{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---------- Form controls ---------- */
+label{display:block;font-weight:600;margin:16px 0 6px}
+label .opt{font-weight:400;color:var(--mute)}
+input,textarea{font:inherit;width:100%;min-height:48px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+input::placeholder,textarea::placeholder{color:var(--mute);opacity:1}
+input:focus,textarea:focus{outline:none;border-color:var(--focus);box-shadow:0 0 0 3px color-mix(in srgb,var(--focus) 30%,transparent)}
+textarea{resize:vertical;min-height:96px}
+.field{position:relative}
+.field input{padding-right:84px}
+.inbtn{position:absolute;right:4px;top:50%;transform:translateY(-50%);min-height:44px;min-width:72px;padding:0 12px;border:0;border-radius:10px;background:none;color:var(--link);font:600 16px system-ui,sans-serif;cursor:pointer}
+.err{color:var(--bad);font-size:15px;min-height:0;margin-top:6px}
+.err:empty{display:none}
+.help{color:var(--mute);font-size:15px;margin-top:6px}
+
+/* ---------- Buttons ---------- */
+.btn{font:600 16px/1.2 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:12px 18px;border-radius:12px;border:0;cursor:pointer;text-decoration:none;width:100%;-webkit-tap-highlight-color:transparent}
+.btn:disabled{opacity:.65;cursor:default}
+.btn.primary{background:var(--main);color:var(--main-ink)}
+.btn.ghost{background:var(--soft);color:var(--soft-ink)}
+.btn.text{background:none;color:var(--link)}
+.btn.danger{background:var(--bad-bg);color:#fff}
+.btn.danger-text{background:none;color:var(--bad)}
+.btn.sm{width:auto;min-height:44px;padding:8px 14px}
+.btn svg,.iconbtn svg{width:20px;height:20px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.iconbtn{width:44px;height:44px;flex:none;display:grid;place-items:center;border:0;border-radius:12px;background:var(--soft);color:var(--soft-ink);cursor:pointer;padding:0}
+.spin{width:18px;height:18px;border:2.5px solid currentColor;border-right-color:transparent;border-radius:50%;animation:sp .8s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+
+/* ---------- Top bar ---------- */
+.bar{position:sticky;top:0;z-index:3;background:var(--bg);display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:64px;padding-top:env(safe-area-inset-top)}
+.brand{display:flex;align-items:center;gap:10px;font-size:20px;font-weight:700;min-width:0}
+.brand svg{width:28px;height:28px;flex:none;color:var(--main)}
+.tools{display:flex;gap:8px}
+.tools .btn{width:auto}
+@media (max-width:379px){.tools .lbl-wide{display:none}.tools .btn{padding:8px 12px}}
+
+/* ---------- Lock screen ---------- */
+.lock{max-width:420px;margin:8px auto 0;text-align:center}
+.lock .logo{width:72px;height:72px;margin:8px auto 16px;border-radius:20px;background:var(--soft);display:grid;place-items:center;color:var(--main)}
+.lock .logo svg{width:38px;height:38px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.lock h1{font-size:26px}
+.lock .lead{color:var(--mute);margin:8px 0 8px}
+.lock form{text-align:left;margin-top:8px}
+.lock .btn.primary{margin-top:20px}
+.lock .btn.text{margin-top:8px}
+.fine{color:var(--mute);font-size:15px;margin-top:16px;display:flex;gap:8px;align-items:flex-start;text-align:left}
+.fine svg{width:20px;height:20px;flex:none;margin-top:2px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.meter{height:6px;border-radius:3px;background:var(--line);margin-top:8px;overflow:hidden}
+.meter span{display:block;height:100%;width:0;border-radius:3px;transition:width .2s}
+
+/* ---------- List ---------- */
+.searchwrap{position:sticky;top:calc(64px + env(safe-area-inset-top));z-index:2;background:var(--bg);padding-bottom:8px}
+.searchwrap input{padding-left:44px}
+.searchwrap svg{position:absolute;left:14px;top:14px;width:20px;height:20px;fill:none;stroke:var(--mute);stroke-width:2;stroke-linecap:round}
+.count{color:var(--mute);font-size:15px;margin:4px 2px 0}
+.card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);margin:12px 0}
+.item .head{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 14px;border:0;background:none;color:var(--ink);text-align:left;font:inherit;cursor:pointer;border-radius:var(--r)}
+.item .head .txt{flex:1;min-width:0}
+.item .head b,.item .head .sub{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .head b{font-size:17px}
+.item .head .sub{color:var(--mute);font-size:15px}
+.item .head .chev{width:20px;height:20px;flex:none;fill:none;stroke:var(--mute);stroke-width:2;stroke-linecap:round;stroke-linejoin:round;transition:transform .15s}
+.item .head[aria-expanded=true] .chev{transform:rotate(180deg)}
+.dot{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-weight:700;font-size:18px;background:hsl(var(--h) 70% 90%);color:hsl(var(--h) 60% 22%)}
+:root[data-theme=dark] .dot{background:hsl(var(--h) 35% 26%);color:hsl(var(--h) 80% 92%)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .dot{background:hsl(var(--h) 35% 26%);color:hsl(var(--h) 80% 92%)}}
+.body{padding:0 14px 12px}
+.line{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding:10px 0}
+.line .val{flex:1;min-width:0;overflow-wrap:anywhere}
+.line .val small{display:block;color:var(--mute);font-size:14px}
+.line .val span{font-size:17px}
+.line .val .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.02em}
+.line .btns{display:flex;gap:6px;flex:none}
+.foot{display:flex;justify-content:flex-end;border-top:1px solid var(--line);padding-top:10px}
+.empty{text-align:center;padding:32px 8px}
+.empty>svg{width:96px;height:96px;color:var(--main);fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.empty h2{font-size:22px;margin:12px 0 8px}
+.empty p{color:var(--mute);max-width:340px;margin:0 auto 20px}
+.empty .btn{max-width:320px}
+.empty .help{margin-top:16px}
+.banner{display:flex;gap:12px;align-items:center;padding:12px 14px;background:var(--soft);color:var(--soft-ink);box-shadow:none}
+.banner p{flex:1;min-width:0}
+.fab{position:fixed;z-index:3;bottom:calc(20px + env(safe-area-inset-bottom));right:max(16px,calc(50% - 264px));width:auto;border-radius:999px;padding:14px 22px;box-shadow:0 6px 18px #0004}
+.fab svg{stroke-width:2.5}
+
+/* ---------- Full-screen sheets (add/edit form, settings) ---------- */
+.sheet{position:fixed;inset:0;z-index:5;overflow:auto;background:var(--bg);overscroll-behavior:contain}
+.sheet .in{max-width:560px;margin:auto;padding:0 16px;min-height:100%;display:flex;flex-direction:column}
+.sheethead{position:sticky;top:0;z-index:1;background:var(--bg);display:flex;align-items:center;gap:12px;min-height:64px;padding-top:env(safe-area-inset-top)}
+.sheethead h2{font-size:20px}
+.grow{flex:1}
+.actions{position:sticky;bottom:0;background:var(--bg);display:flex;gap:12px;padding:12px 0 calc(12px + env(safe-area-inset-bottom));margin-top:16px;border-top:1px solid var(--line)}
+.actions .btn.ghost{flex:0 0 38%}
+.sect{padding:16px;margin:12px 0}
+.sect h3{font-size:18px;margin-bottom:4px}
+.sect .help{margin:0 0 4px}
+.seg{display:flex;background:var(--soft);border-radius:12px;padding:4px;gap:4px;margin-top:12px}
+.seg button{flex:1;min-height:44px;border:0;border-radius:9px;background:none;color:var(--soft-ink);font:600 16px system-ui,sans-serif;cursor:pointer}
+.seg button[aria-checked=true]{background:var(--card);color:var(--ink);box-shadow:var(--shadow)}
+
+/* ---------- Dialogs ---------- */
+dialog{border:0;border-radius:18px;padding:20px;width:min(380px,calc(100vw - 32px));background:var(--card);color:var(--ink);box-shadow:0 20px 50px #0005}
+dialog::backdrop{background:#0009}
+dialog h2{font-size:20px;margin-bottom:6px}
+dialog p{color:var(--mute)}
+dialog .row{display:flex;gap:12px;margin-top:20px}
+dialog label{margin-top:12px}
+dialog input+input{margin-top:10px}
+
+/* ---------- Toast ---------- */
+.toast{position:fixed;z-index:20;left:16px;right:16px;top:calc(12px + env(safe-area-inset-top));max-width:528px;margin:auto;display:flex;align-items:center;gap:12px;padding:12px 12px 12px 16px;border-radius:14px;background:var(--toast);color:var(--toast-ink);box-shadow:0 8px 24px #0004;animation:tin .18s ease-out}
+.toast .ic{width:22px;height:22px;flex:none;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}
+.toast.ok .ic{stroke:#22c55e}.toast.err .ic{stroke:#f87171}.toast.info .ic{stroke:currentColor}
+.toast #msgText{flex:1;min-width:0}
+.toast .btn{width:auto;min-height:44px;padding:8px 14px;background:none;color:inherit;text-decoration:underline}
+@keyframes tin{from{transform:translateY(-8px);opacity:0}}
+</style></head><body>
+
+<!-- Toast: short success / error messages, with optional Undo -->
+<div id="msg" class="toast hide" role="status" aria-live="polite">
+  <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path id="msgIcon" d=""/></svg>
+  <span id="msgText"></span>
+  <button id="msgAct" class="btn hide" type="button">Undo</button>
+</div>
+
+<main>
+<header class="bar">
+  <div class="brand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z"/><rect x="9" y="11" width="6" height="5" rx="1"/><path d="M10 11V9.5a2 2 0 0 1 4 0V11"/></svg><span>My Vault</span></div>
+  <div id="tools" class="tools hide">
+    <button id="gear" class="btn ghost sm" type="button" aria-label="Settings"></button>
+    <button id="lockbtn" class="btn ghost sm" type="button" aria-label="Lock vault"></button>
+  </div>
+</header>
+
+<!-- ============ LOCK / CREATE SCREEN ============ -->
+<section id="lock" class="lock" aria-labelledby="lockTitle">
+  <div class="logo"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/><circle cx="12" cy="16" r="1.2"/></svg></div>
+  <h1 id="lockTitle">Welcome back</h1>
+  <p id="hint" class="lead"></p>
+  <form id="lockForm" novalidate>
+    <label for="pw" id="pwl">Master password</label>
+    <div class="field">
+      <input id="pw" type="password" autocomplete="off" autocapitalize="none" spellcheck="false" aria-describedby="lockErr meterText">
+      <button type="button" id="showpw" class="inbtn" aria-pressed="false" aria-label="Show password">Show</button>
+    </div>
+    <div id="meterWrap" class="hide"><div class="meter" aria-hidden="true"><span id="meterBar"></span></div><p id="meterText" class="help"></p></div>
+    <label for="pw2" id="pw2l">Type it again</label>
+    <input id="pw2" type="password" autocomplete="off" autocapitalize="none" spellcheck="false">
+    <p id="lockErr" class="err" role="alert"></p>
+    <button id="unlock" class="btn primary" type="submit">Unlock</button>
+  </form>
+  <button id="restore" class="btn text" type="button">Have a backup file? Restore it</button>
+  <input id="file" type="file" accept=".json,application/json" class="hide">
+  <p class="fine"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z"/></svg><span>Your passwords are encrypted and kept only on this device. Nothing is sent online.</span></p>
 </section>
 
+<!-- ============ MAIN APP ============ -->
 <section id="app" class="hide">
-  <input id="search" type="search" placeholder="Search accounts" aria-label="Search accounts">
-  <form id="form" class="hide">
-    <h3 id="title">Add account</h3>
-    <label for="f_name">Account name</label>
-    <input id="f_name" placeholder="eg: Gmail" required>
-    <label for="f_user">ID / username</label>
-    <input id="f_user" autocomplete="off" autocapitalize="none">
-    <label for="f_pass">Password</label>
-    <input id="f_pass" type="password" autocomplete="new-password">
-    <div class="row">
-      <button type="button" id="gen" class="alt">Create a strong password for me</button>
-      <button type="button" id="peek" class="alt">Show / hide</button>
+  <div id="searchwrap" class="searchwrap hide">
+    <div class="field">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+      <input id="search" type="search" placeholder="Search accounts" aria-label="Search accounts" autocomplete="off">
     </div>
-    <details id="more"><summary>Add a note</summary><textarea id="f_note" rows="3" aria-label="Note"></textarea></details>
-    <div class="row"><button type="button" id="cancel" class="alt">Cancel</button><button id="ok">Save</button></div>
-    <button type="button" id="del" class="bad">Delete this account</button>
-  </form>
+  </div>
+  <p id="count" class="count"></p>
   <div id="list"></div>
-  <div id="settings" class="hide">
-    <h3>Settings</h3>
-    <div class="card">
-      <b>View password</b><br><small id="pinstate"></small>
-      <label for="s_master">Master password</label>
+  <button id="add" class="btn primary fab" type="button"></button>
+</section>
+</main>
+
+<!-- ============ ADD / EDIT FORM ============ -->
+<form id="form" class="sheet hide" novalidate aria-labelledby="title">
+  <div class="in">
+    <div class="sheethead">
+      <button type="button" id="cancel" class="iconbtn" aria-label="Close without saving"></button>
+      <h2 id="title">Add account</h2>
+    </div>
+    <label for="f_name">Account name</label>
+    <input id="f_name" placeholder="e.g. Gmail, SBI Bank, Netflix" autocomplete="off" aria-describedby="nameErr">
+    <p id="nameErr" class="err" role="alert"></p>
+    <label for="f_user">Username or email <span class="opt">(optional)</span></label>
+    <input id="f_user" autocomplete="off" autocapitalize="none" spellcheck="false">
+    <label for="f_pass">Password</label>
+    <div class="field">
+      <input id="f_pass" type="password" autocomplete="new-password" autocapitalize="none" spellcheck="false">
+      <button type="button" id="peek" class="inbtn" aria-label="Show password">Show</button>
+    </div>
+    <label for="f_note">Note <span class="opt">(optional)</span></label>
+    <textarea id="f_note" rows="3" placeholder="e.g. Security question answer, PIN hint"></textarea>
+    <button type="button" id="del" class="btn danger-text" style="margin-top:12px"></button>
+    <div class="grow"></div>
+    <div class="actions">
+      <button type="button" id="cancel2" class="btn ghost">Cancel</button>
+      <button id="ok" class="btn primary" type="submit">Save</button>
+    </div>
+  </div>
+</form>
+
+<!-- ============ SETTINGS ============ -->
+<div id="settings" class="sheet hide" role="region" aria-labelledby="setTitle">
+  <div class="in">
+    <div class="sheethead">
+      <button type="button" id="back" class="iconbtn" aria-label="Back to accounts"></button>
+      <h2 id="setTitle">Settings</h2>
+    </div>
+
+    <div class="card sect">
+      <h3>Backup</h3>
+      <p class="help">Download a copy of your vault. Keep it somewhere safe (e.g. Google Drive). You will need your master password to open it.</p>
+      <p id="lastBackup" class="help"></p>
+      <button id="backup" class="btn primary" type="button" style="margin-top:12px"></button>
+    </div>
+
+    <div class="card sect">
+      <h3>Appearance</h3>
+      <div class="seg" role="radiogroup" aria-label="Theme">
+        <button type="button" role="radio" data-theme-opt="system">Auto</button>
+        <button type="button" role="radio" data-theme-opt="light">Light</button>
+        <button type="button" role="radio" data-theme-opt="dark">Dark</button>
+      </div>
+    </div>
+
+    <div class="card sect">
+      <h3>View password</h3>
+      <p class="help">A short extra code you type before a password is shown on screen.</p>
+      <p id="pinstate" class="help"></p>
+      <label for="s_master" id="s_masterl">Master password</label>
       <input id="s_master" type="password" autocomplete="off">
-      <label for="s_pin">New view password (4 or more)</label>
+      <label for="s_pin">New view password <span class="opt">(4 or more characters)</span></label>
       <input id="s_pin" type="password" autocomplete="new-password">
       <label for="s_pin2">Type it again</label>
       <input id="s_pin2" type="password" autocomplete="new-password">
-      <button id="savepin">Save view password</button>
+      <p id="pinErr" class="err" role="alert"></p>
+      <button id="savepin" class="btn ghost" type="button" style="margin-top:16px">Save view password</button>
     </div>
-    <div class="card"><b>Backup</b><button id="backup" class="alt">Download backup</button></div>
-    <button id="back" class="alt">Back</button>
+
+    <div class="card sect">
+      <h3>Auto-lock</h3>
+      <p class="help">For your safety, the vault locks itself after 2 minutes without use.</p>
+    </div>
+    <div style="height:24px"></div>
   </div>
-  <button id="add">+ Add</button>
-</section>
-<dialog id="ask">
-  <label for="ask_pin" id="ask_l">Enter view password</label>
-  <input id="ask_pin" type="password" autocomplete="off">
-  <input id="ask_pin2" type="password" autocomplete="off" placeholder="Type it again" class="hide">
-  <small id="ask_err" role="alert"></small>
-  <div class="row"><button type="button" id="ask_no" class="alt">Cancel</button><button type="button" id="ask_ok">OK</button></div>
+</div>
+
+<!-- View-password prompt -->
+<dialog id="ask" aria-labelledby="ask_l">
+  <h2 id="ask_t">Enter view password</h2>
+  <p id="ask_l">Type your view password to see passwords.</p>
+  <label for="ask_pin" class="sr">View password</label>
+  <input id="ask_pin" type="password" autocomplete="off" style="margin-top:12px">
+  <input id="ask_pin2" type="password" autocomplete="off" placeholder="Type it again" aria-label="Type it again" class="hide">
+  <p id="ask_err" class="err" role="alert"></p>
+  <div class="row"><button type="button" id="ask_no" class="btn ghost">Cancel</button><button type="button" id="ask_ok" class="btn primary">OK</button></div>
 </dialog>
-</main>
+
+<!-- Generic confirm (replaces the browser's confirm()) -->
+<dialog id="confirmBox" aria-labelledby="cf_t">
+  <h2 id="cf_t"></h2>
+  <p id="cf_p"></p>
+  <div class="row"><button type="button" id="cf_no" class="btn ghost">Cancel</button><button type="button" id="cf_ok" class="btn danger"></button></div>
+</dialog>
+
 <script>
-const KEY='myvault.v1', ITER=600000, $=id=>document.getElementById(id);
-let creating=false, key=null, salt=null, items=[], editing=null, timer, pin='', shown=false, openItem=null, after=null;
+/* ==========================================================
+   My Vault — storage format is UNCHANGED:
+   localStorage['myvault.v1'] = {salt, iv, data}  (AES-GCM, PBKDF2-SHA256 600k)
+   decrypted payload = {items:[{name,user,pass,note}], pin}
+   ========================================================== */
+const KEY='myvault.v1', THEME_KEY='myvault.theme', BACKUP_KEY='myvault.lastBackup', ITER=600000, IDLE_MS=120000;
+const $=id=>document.getElementById(id);
+let creating=false, key=null, salt=null, items=[], editing=null, timer, pin='', shown=false, openItem=null, after=null, busy=false;
+
+/* ---------- Icons ---------- */
 const svg=p=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+p+'</svg>';
-const EYE=svg('<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>');
-const NOEYE=svg('<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/>');
-const COPY=svg('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>');
-const PEN=svg('<path d="M4 20h4L19 9l-4-4L4 16z"/>');
-const GEAR=svg('<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/>');
-const PADLOCK=svg('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>');
+const I={
+  eye:svg('<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
+  noeye:svg('<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/>'),
+  copy:svg('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>'),
+  pen:svg('<path d="M4 20h4L19 9l-4-4L4 16z"/>'),
+  gear:svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
+  lock:svg('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'),
+  plus:svg('<path d="M12 5v14M5 12h14"/>'),
+  close:svg('<path d="M6 6l12 12M18 6L6 18"/>'),
+  back:svg('<path d="M15 18l-6-6 6-6"/>'),
+  chev:'<svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>',
+  trash:svg('<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>'),
+  download:svg('<path d="M12 3v12M7 10l5 5 5-5M5 21h14"/>'),
+  empty:'<svg viewBox="0 0 96 96" aria-hidden="true"><rect x="18" y="38" width="60" height="44" rx="8"/><path d="M30 38V28a18 18 0 0 1 36 0v10"/><circle cx="48" cy="58" r="5"/><path d="M48 63v7"/></svg>'
+};
+const TOAST_ICON={ok:'M5 12l5 5L20 7',err:'M12 8v5M12 16.5v.5M12 3l10 18H2z',info:'M12 8v.5M12 11v6'};
+
+/* ---------- Helpers ---------- */
 const b64=u=>{let s='';new Uint8Array(u).forEach(c=>s+=String.fromCharCode(c));return btoa(s)};
 const unb=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const rand=n=>crypto.getRandomValues(new Uint8Array(n));
 const stored=()=>localStorage.getItem(KEY);
-let toast;
-const say=t=>{$('msg').textContent=t;clearTimeout(toast);if(t&&t!=='Please wait...')toast=setTimeout(()=>$('msg').textContent='',4000)};
+function el(tag,text,cls){const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;return e}
+function hue(s){let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))%360;return h}
 
+/* ---------- Toast: say(text, type='ok'|'err'|'info', {action,label,ms}) ---------- */
+let toastT;
+function say(t,type='info',opt={}){
+  clearTimeout(toastT);
+  const m=$('msg');
+  if(!t){m.classList.add('hide');return}
+  $('msgText').textContent=t; m.className='toast '+type; m.setAttribute('role',type==='err'?'alert':'status');
+  $('msgIcon').setAttribute('d',TOAST_ICON[type]||TOAST_ICON.info);
+  const a=$('msgAct'); a.classList.toggle('hide',!opt.action);
+  if(opt.action){a.textContent=opt.label||'Undo';a.onclick=()=>{say('');opt.action()}}
+  toastT=setTimeout(()=>m.classList.add('hide'),opt.ms||(opt.action?6000:3500));
+}
+
+/* ---------- Button loading state ---------- */
+function loading(btn,on,text){
+  if(on){btn.dataset.label=btn.innerHTML;btn.disabled=true;btn.innerHTML='<span class="spin" aria-hidden="true"></span>'+text}
+  else{btn.disabled=false;if(btn.dataset.label)btn.innerHTML=btn.dataset.label}
+}
+
+/* ---------- Confirm dialog (Promise<boolean>) ---------- */
+function confirmBox(title,text,okLabel){
+  return new Promise(res=>{
+    const d=$('confirmBox'); $('cf_t').textContent=title; $('cf_p').textContent=text; $('cf_ok').textContent=okLabel;
+    const done=v=>{d.close();res(v)};
+    $('cf_ok').onclick=()=>done(true); $('cf_no').onclick=()=>done(false); d.oncancel=e=>{e.preventDefault();done(false)};
+    d.showModal(); $('cf_no').focus();
+  });
+}
+
+/* ---------- Theme ---------- */
+function applyTheme(t){
+  if(t==='light'||t==='dark'){document.documentElement.dataset.theme=t;localStorage.setItem(THEME_KEY,t)}
+  else{delete document.documentElement.dataset.theme;localStorage.removeItem(THEME_KEY);t='system'}
+  document.querySelectorAll('[data-theme-opt]').forEach(b=>b.setAttribute('aria-checked',b.dataset.themeOpt===t));
+  const dark=t==='dark'||(t==='system'&&matchMedia('(prefers-color-scheme:dark)').matches);
+  document.querySelector('meta[name=theme-color]').content=dark?'#0f131c':'#f3f5f9';
+}
+
+/* ---------- Crypto (unchanged) ---------- */
 async function derive(pw,s){
   const m=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
   return crypto.subtle.deriveKey({name:'PBKDF2',salt:s,iterations:ITER,hash:'SHA-256'},m,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);
@@ -151,164 +391,293 @@ async function save(){
   const data=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,new TextEncoder().encode(JSON.stringify({items,pin})));
   localStorage.setItem(KEY,JSON.stringify({salt:b64(salt),iv:b64(iv),data:b64(data)}));
 }
+
+/* ---------- Lock screen ---------- */
 function screen(){
   const fresh=!stored();
-  $('pw2').classList.toggle('hide',!fresh); $('pw2l').classList.toggle('hide',!fresh);
+  $('pw2').classList.toggle('hide',!fresh); $('pw2l').classList.toggle('hide',!fresh); $('meterWrap').classList.toggle('hide',!fresh);
+  $('lockTitle').textContent=fresh?'Create your vault':'Welcome back';
+  $('pwl').textContent=fresh?'Choose a master password':'Master password';
   $('unlock').textContent=fresh?'Create vault':'Unlock';
-  $('hint').textContent=fresh?'Set a master password (8+ characters). If you forget it, the data cannot be recovered.':'Welcome back. Enter your master password.';
+  $('hint').textContent=fresh
+    ?'One password protects all your accounts. Use 8 or more characters. If you forget it, your data cannot be recovered.'
+    :'Enter your master password to open your accounts.';
+  $('pw').autocomplete=fresh?'new-password':'off';
+  $('lockErr').textContent=''; meter();
+}
+function strength(p){
+  if(p.length<8)return 0;
+  let s=1; if(p.length>=12)s++; if(p.length>=16)s++;
+  if([/[a-z]/,/[A-Z]/,/\d/,/[^A-Za-z0-9]/].filter(r=>r.test(p)).length>=3)s++;
+  return Math.min(s,3);
+}
+function meter(){
+  if(stored())return;
+  const p=$('pw').value, s=strength(p);
+  const lab=['Too short — use at least 8 characters','Okay — longer is safer','Good','Strong'][s];
+  const col=['var(--bad)','#d97706','#16a34a','var(--good)'][s];
+  $('meterBar').style.width=p?[15,40,70,100][s]+'%':'0'; $('meterBar').style.background=col;
+  $('meterText').textContent=p?lab:'Tip: a short sentence is easy to remember and hard to guess.';
 }
 async function unlock(){
-  const pw=$('pw').value;
-  say('Please wait...');
+  if(busy)return;
+  const pw=$('pw').value, fresh=!stored(); $('lockErr').textContent='';
+  if(!pw){$('lockErr').textContent='Please enter your master password.';return $('pw').focus()}
+  if(fresh){
+    if(pw.length<8){$('lockErr').textContent='Use at least 8 characters.';return $('pw').focus()}
+    if(pw!==$('pw2').value){$('lockErr').textContent='The two passwords do not match.';return $('pw2').focus()}
+  }
+  busy=true; loading($('unlock'),true,fresh?'Creating vault…':'Unlocking…');
   try{
-    if(!stored()){
-      if(pw.length<8) return say('Use at least 8 characters.');
-      if(pw!==$('pw2').value) return say('Passwords do not match.');
+    if(fresh){
       salt=rand(16); key=await derive(pw,salt); items=[]; pin=''; await save();
     }else{
       const v=JSON.parse(stored()); salt=unb(v.salt); const k=await derive(pw,salt);
       const out=await crypto.subtle.decrypt({name:'AES-GCM',iv:unb(v.iv)},k,unb(v.data));
       const d=JSON.parse(new TextDecoder().decode(out)); items=Array.isArray(d)?d:d.items; pin=d.pin||''; key=k;
     }
-  }catch(e){return say('Wrong password or damaged data.')}
-  $('pw').value=$('pw2').value=''; say('');
+  }catch(e){
+    busy=false; loading($('unlock'),false);
+    $('lockErr').textContent='That password is not correct. Please try again.'; $('pw').select(); return;
+  }
+  busy=false; loading($('unlock'),false);
+  $('pw').value=$('pw2').value=''; setShowPw(false);
   $('lock').classList.add('hide'); $('app').classList.remove('hide'); $('tools').classList.remove('hide');
   render(); idle();
+  say(fresh?'Vault created. Add your first account.':'','ok');
 }
-function lock(){
-  key=null; items=[]; clearTimeout(timer); closeForm();
+function setShowPw(on){
+  $('pw').type=$('pw2').type=on?'text':'password';
+  $('showpw').textContent=on?'Hide':'Show'; $('showpw').setAttribute('aria-pressed',on);
+  $('showpw').setAttribute('aria-label',on?'Hide password':'Show password');
+}
+function lock(auto){
+  key=null; items=[]; clearTimeout(timer); closeForm(); closeSettings();
   $('list').textContent=''; $('search').value='';
-  $('app').classList.add('hide'); $('tools').classList.add('hide'); pin=''; shown=false; openItem=null; after=null; $('ask').close(); $('ask_pin').value=''; closeSettings(); eyeIcon(); $('pw').type=$('pw2').type='password'; $('showpw').checked=false; $('lock').classList.remove('hide'); say(''); screen();
+  $('app').classList.add('hide'); $('tools').classList.add('hide'); pin=''; shown=false; openItem=null; after=null;
+  if($('ask').open)$('ask').close(); if($('confirmBox').open)$('confirmBox').close(); $('ask_pin').value='';
+  setShowPw(false); $('lock').classList.remove('hide'); screen();
+  say(auto===true?'Locked after 2 minutes without use.':'Vault locked.','info');
 }
-function idle(){ if(!key)return; clearTimeout(timer); timer=setTimeout(lock,120000) }
-function el(tag,text,cls){const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;return e}
-async function copy(text){
-  try{await navigator.clipboard.writeText(text)}catch(e){return say('Copy failed.')}
-  say('Copied. Clipboard clears in 30s if the app stays open.');
+function idle(){ if(!key)return; clearTimeout(timer); timer=setTimeout(()=>lock(true),IDLE_MS) }
+
+/* ---------- Clipboard ---------- */
+async function copy(text,label){
+  try{await navigator.clipboard.writeText(text)}catch(e){return say('Could not copy. Please try again.','err')}
+  say(label+' copied. It clears in 30 seconds.','ok');
   setTimeout(()=>navigator.clipboard.writeText('').catch(()=>{}),30000);
 }
-function iconBtn(icon,label,fn){
-  const b=el('button','','icon'); b.type='button'; b.innerHTML=icon; b.setAttribute('aria-label',label); b.onclick=fn; return b;
+
+/* ---------- List ---------- */
+function smallBtn(icon,text,label,fn,cls='ghost'){
+  const b=el('button','','btn sm '+cls); b.type='button'; b.innerHTML=icon+'<span>'+text+'</span>';
+  if(label)b.setAttribute('aria-label',label); b.onclick=fn; return b;
 }
-function line(label,value,copyValue){
-  const r=el('div','','line'), t=el('div','');
-  t.append(el('small',label),el('span',value));
-  r.append(t); if(copyValue) r.append(iconBtn(COPY,'Copy '+label,()=>copy(copyValue)));
+function line(label,value,opts={}){
+  const r=el('div','','line'), t=el('div','','val'), v=el('span',value);
+  if(opts.mono)v.className='mono';
+  t.append(el('small',label),v); r.append(t);
+  const btns=el('div','','btns');
+  if(opts.extra)btns.append(opts.extra);
+  if(opts.copy)btns.append(smallBtn(I.copy,'Copy','Copy '+label.toLowerCase(),()=>copy(opts.copy,label)));
+  if(btns.children.length)r.append(btns);
   return r;
 }
+function backupDue(){
+  if(items.length<3)return false;
+  const t=+localStorage.getItem(BACKUP_KEY)||0;
+  return Date.now()-t>30*864e5;
+}
 function render(){
-  const q=$('search').value.toLowerCase(), found=items.filter(i=>(i.name+' '+i.user).toLowerCase().includes(q));
-  $('search').classList.toggle('hide',items.length<6);
-  $('list').textContent='';
-  if(!found.length) $('list').append(el('div',items.length?'No account matches your search.':'No accounts yet. Tap "+ Add" to save your first one.','empty'));
+  const q=$('search').value.trim().toLowerCase(), list=$('list');
+  const found=items.filter(i=>(i.name+' '+(i.user||'')).toLowerCase().includes(q));
+  $('searchwrap').classList.toggle('hide',items.length<4);
+  $('add').classList.toggle('hide',!items.length);
+  $('count').textContent=items.length?(q?found.length+' of '+items.length+' accounts':items.length+(items.length===1?' account':' accounts')):'';
+  list.textContent='';
+
+  // First-time empty screen: one clear action
+  if(!items.length){
+    const e=el('div','','empty');
+    e.innerHTML=I.empty;
+    e.append(el('h2','Your vault is empty'),el('p','Save your first account — like your email, bank or Wi-Fi password. Only you can see it.'));
+    const b=el('button','','btn primary'); b.type='button'; b.innerHTML=I.plus+'<span>Add your first account</span>'; b.onclick=()=>openForm();
+    e.append(b,el('p','Tip: once you have a few accounts, use Settings › Backup to save a copy.','help'));
+    return list.append(e);
+  }
+  if(!found.length){
+    const e=el('div','','empty'); e.append(el('h2','No matches'),el('p','No account matches “'+$('search').value.trim()+'”.'));
+    const b=el('button','Clear search','btn ghost'); b.type='button'; b.onclick=()=>{$('search').value='';render();$('search').focus()};
+    e.append(b); return list.append(e);
+  }
+  if(!q&&backupDue()){
+    const bn=el('div','','card banner'); bn.append(el('p','You have no recent backup. Save a copy in case you lose this phone.'));
+    bn.append(smallBtn(I.download,'Back up',null,doBackup,'primary')); list.append(bn);
+  }
   found.sort((a,b)=>a.name.localeCompare(b.name)).forEach(i=>{
-    const c=el('div','','card item'), head=el('button','','head'), t=el('div',''), open=openItem===i;
-    t.append(el('b',i.name));
-    head.append(el('div',i.name.charAt(0).toUpperCase(),'dot'),t);
+    const open=openItem===i, c=el('div','','card item'), head=el('button','','head'), t=el('div','','txt');
+    const dot=el('div',(i.name.trim().charAt(0)||'?').toUpperCase(),'dot'); dot.style.setProperty('--h',hue(i.name));
+    t.append(el('b',i.name)); if(i.user)t.append(el('span',i.user,'sub'));
+    head.type='button'; head.append(dot,t); head.insertAdjacentHTML('beforeend',I.chev);
     head.setAttribute('aria-expanded',open);
     head.onclick=()=>{openItem=open?null:i;render()};
     c.append(head);
     if(open){
-      c.append(line('ID',i.user||'-',i.user),line('Password',!i.pass?'-':shown?i.pass:'••••••••',i.pass));
-      if(i.note) c.append(line('Note',i.note));
-      const foot=el('div','','foot'); foot.append(iconBtn(PEN,'Edit',()=>openForm(i))); c.append(foot);
+      const body=el('div','','body');
+      body.append(line('Username',i.user||'—',{copy:i.user}));
+      const eyeB=i.pass?smallBtn(shown?I.noeye:I.eye,shown?'Hide':'Show',shown?'Hide passwords':'Show password',togglePasswords):null;
+      body.append(line('Password',!i.pass?'—':shown?i.pass:'••••••••',{copy:i.pass,extra:eyeB,mono:shown}));
+      if(i.note)body.append(line('Note',i.note));
+      const foot=el('div','','foot'); foot.append(smallBtn(I.pen,'Edit','Edit '+i.name,()=>openForm(i)));
+      body.append(foot); c.append(body);
     }
-    $('list').append(c);
+    list.append(c);
   });
 }
-function eyeIcon(){
-  $('eye').innerHTML=shown?NOEYE:EYE;
-  $('eye').setAttribute('aria-label',shown?'Hide passwords':'Show passwords');
+function togglePasswords(){
+  if(shown){shown=false;return render()}
+  needPin(()=>{shown=true;render()});
 }
+
+/* ---------- View password (PIN) ---------- */
 function needPin(fn){
   if(shown) return fn();
   creating=!pin; after=fn;
-  $('ask_l').textContent=creating?'Create a view password (4 or more). You will type it whenever you want to see a password.':'Enter view password';
+  $('ask_t').textContent=creating?'Create a view password':'Enter view password';
+  $('ask_l').textContent=creating
+    ?'Choose a short code (4 or more characters). You will type it whenever you want to see a password.'
+    :'Type your view password to see passwords.';
   $('ask_pin2').classList.toggle('hide',!creating); $('ask_pin2').value='';
-  $('ask_pin').value=''; $('ask_err').textContent=''; $('ask').showModal();
+  $('ask_pin').value=''; $('ask_err').textContent=''; $('ask').showModal(); $('ask_pin').focus();
 }
 async function checkPin(){
   if(creating){
     const n=$('ask_pin').value;
-    if(n.length<4){$('ask_err').textContent='Use at least 4 characters';return}
-    if(n!==$('ask_pin2').value){$('ask_err').textContent='Both do not match';return}
-    pin=n; await save(); creating=false; say('View password saved.');
+    if(n.length<4){$('ask_err').textContent='Use at least 4 characters.';return}
+    if(n!==$('ask_pin2').value){$('ask_err').textContent='The two codes do not match.';return}
+    pin=n; await save(); creating=false; say('View password saved.','ok');
     const fn=after; after=null; $('ask').close(); if(fn)fn(); return;
   }
-  if($('ask_pin').value!==pin){$('ask_err').textContent='Wrong view password';$('ask_pin').value='';return}
+  if($('ask_pin').value!==pin){$('ask_err').textContent='Wrong view password. Try again.';$('ask_pin').value='';$('ask_pin').focus();return}
   const fn=after; after=null; $('ask').close(); $('ask_pin').value=''; if(fn)fn();
 }
+
+/* ---------- Settings ---------- */
 function openSettings(){
-  $('s_master').value=$('s_pin').value=$('s_pin2').value='';
-  $('pinstate').textContent=pin?'Already set. Enter the master password to change it.':'Not set yet. The app will ask you when you first tap the eye icon.';
-  $('s_master').classList.toggle('hide',!pin); $('s_master').previousElementSibling.classList.toggle('hide',!pin);
-  $('settings').classList.remove('hide'); $('add').classList.add('hide');
+  $('s_master').value=$('s_pin').value=$('s_pin2').value=''; $('pinErr').textContent='';
+  $('pinstate').textContent=pin?'Already set. Enter your master password to change it.':'Not set yet. You will be asked to create one the first time you tap Show.';
+  $('s_master').classList.toggle('hide',!pin); $('s_masterl').classList.toggle('hide',!pin);
+  const t=+localStorage.getItem(BACKUP_KEY);
+  $('lastBackup').textContent=t?'Last backup: '+new Date(t).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'}):'No backup yet on this device.';
+  applyTheme(localStorage.getItem(THEME_KEY));
+  $('settings').classList.remove('hide'); $('add').classList.add('hide'); $('settings').scrollTop=0;
 }
 function closeSettings(){
   $('s_master').value=$('s_pin').value=$('s_pin2').value='';
-  $('settings').classList.add('hide'); $('add').classList.remove('hide');
+  $('settings').classList.add('hide'); if(key&&items.length)$('add').classList.remove('hide');
 }
 async function savePin(){
-  const n=$('s_pin').value;
-  if(n.length<4) return say('Use at least 4 characters.');
-  if(n!==$('s_pin2').value) return say('View passwords do not match.');
-  say('Please wait...');
-  if(pin) try{
-    const v=JSON.parse(stored()), k=await derive($('s_master').value,unb(v.salt));
-    await crypto.subtle.decrypt({name:'AES-GCM',iv:unb(v.iv)},k,unb(v.data));
-  }catch(e){return say('Wrong master password.')}
+  const n=$('s_pin').value, err=$('pinErr'); err.textContent='';
+  if(n.length<4){err.textContent='Use at least 4 characters.';return}
+  if(n!==$('s_pin2').value){err.textContent='The two view passwords do not match.';return}
+  const btn=$('savepin');
+  if(pin){
+    loading(btn,true,'Checking…');
+    try{
+      const v=JSON.parse(stored()), k=await derive($('s_master').value,unb(v.salt));
+      await crypto.subtle.decrypt({name:'AES-GCM',iv:unb(v.iv)},k,unb(v.data));
+    }catch(e){loading(btn,false);err.textContent='Master password is not correct.';return}
+    loading(btn,false);
+  }
   if(!key) return;
-  pin=n; shown=false; eyeIcon(); await save(); closeSettings(); render(); say('View password saved.');
+  pin=n; shown=false; await save(); closeSettings(); render(); say('View password saved.','ok');
+}
+function doBackup(){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([stored()],{type:'application/json'}));
+  a.download='vault-backup-'+new Date().toISOString().slice(0,10)+'.json'; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+  localStorage.setItem(BACKUP_KEY,Date.now());
+  say('Backup downloaded. Keep the file somewhere safe.','ok');
+  if(!$('settings').classList.contains('hide'))openSettings(); else render();
+}
+
+/* ---------- Add / edit form ---------- */
+function setPeek(on){
+  $('f_pass').type=on?'text':'password'; $('peek').textContent=on?'Hide':'Show';
+  $('peek').setAttribute('aria-label',on?'Hide password':'Show password');
 }
 function openForm(i){
-  editing=i||null; $('form').reset(); $('f_pass').type=i?'password':'text'; $('peek').classList.toggle('hide',!i); $('form').classList.remove('hide');
-  $('title').textContent=i?'Edit account':'Add account'; $('del').classList.toggle('hide',!i); $('more').open=!!(i&&i.note); $('add').classList.add('hide');
-  if(i){$('f_name').value=i.name;$('f_user').value=i.user;$('f_pass').value=i.pass;$('f_note').value=i.note}
-  $('f_name').focus();
+  editing=i||null; $('form').reset(); $('nameErr').textContent='';
+  setPeek(!i); // new account: password visible while typing
+  $('title').textContent=i?'Edit account':'Add account';
+  $('ok').textContent=i?'Save changes':'Save';
+  $('del').classList.toggle('hide',!i); $('add').classList.add('hide');
+  if(i){$('f_name').value=i.name;$('f_user').value=i.user||'';$('f_pass').value=i.pass||'';$('f_note').value=i.note||''}
+  $('form').classList.remove('hide'); $('form').scrollTop=0;
+  if(!i||matchMedia('(pointer:fine)').matches)$('f_name').focus();
 }
-function closeForm(){editing=null;$('form').reset();$('form').classList.add('hide');$('add').classList.remove('hide')}
+function closeForm(){editing=null;$('form').reset();$('form').classList.add('hide');if(key&&items.length)$('add').classList.remove('hide')}
+function dirty(){
+  const f=[$('f_name').value,$('f_user').value,$('f_pass').value,$('f_note').value];
+  if(!editing)return f.some(Boolean);
+  return f.join('\u0000')!==[editing.name,editing.user||'',editing.pass||'',editing.note||''].join('\u0000');
+}
+async function cancelForm(){
+  if(dirty()&&!await confirmBox('Discard changes?','What you typed will not be saved.','Discard'))return;
+  closeForm();
+}
+async function deleteItem(){
+  const i=editing; if(!i)return;
+  if(!await confirmBox('Delete '+i.name+'?','This removes the account from your vault. You can undo for a few seconds.','Delete'))return;
+  const at=items.indexOf(i);
+  items=items.filter(x=>x!==i); if(openItem===i)openItem=null;
+  await save(); closeForm(); render();
+  say(i.name+' deleted.','ok',{label:'Undo',action:async()=>{
+    if(!key)return; items.splice(Math.min(at,items.length),0,i); await save(); render(); say(i.name+' restored.','ok');
+  }});
+}
 
-$('unlock').onclick=unlock;
-$('pw').onkeydown=$('pw2').onkeydown=e=>{if(e.key==='Enter')unlock()};
+/* ---------- Wire up events ---------- */
+$('gear').innerHTML=I.gear+'<span class="lbl-wide">Settings</span>';
+$('lockbtn').innerHTML=I.lock+'<span>Lock</span>';
+$('add').innerHTML=I.plus+'<span>Add account</span>';
+$('cancel').innerHTML=I.close; $('back').innerHTML=I.back;
+$('del').innerHTML=I.trash+'<span>Delete this account</span>';
+$('backup').innerHTML=I.download+'<span>Download backup</span>';
+
+$('lockForm').onsubmit=e=>{e.preventDefault();unlock()};
+$('pw').oninput=()=>{$('lockErr').textContent='';meter()};
+$('pw2').oninput=()=>$('lockErr').textContent='';
+$('showpw').onclick=()=>setShowPw($('pw').type==='password');
 $('add').onclick=()=>openForm();
-$('gear').innerHTML=GEAR; $('lockbtn').innerHTML=PADLOCK; eyeIcon();
 $('gear').onclick=()=>{closeForm();openSettings()};
 $('back').onclick=closeSettings;
 $('savepin').onclick=savePin;
-$('eye').onclick=()=>{
-  if(shown){shown=false;eyeIcon();return render()}
-  needPin(()=>{shown=true;eyeIcon();render()});
-};
+$('backup').onclick=doBackup;
+document.querySelectorAll('[data-theme-opt]').forEach(b=>b.onclick=()=>applyTheme(b.dataset.themeOpt));
+matchMedia('(prefers-color-scheme:dark)').addEventListener?.('change',()=>applyTheme(localStorage.getItem(THEME_KEY)));
 $('ask_ok').onclick=checkPin;
-$('ask_pin').onkeydown=$('ask_pin2').onkeydown=e=>{if(e.key==='Enter')checkPin()};
+$('ask_pin').onkeydown=$('ask_pin2').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();checkPin()}};
 $('ask_no').onclick=()=>{after=null;$('ask').close()};
-$('del').onclick=async()=>{
-  const i=editing; if(!i||!confirm('Delete '+i.name+'?'))return;
-  items=items.filter(x=>x!==i); await save(); closeForm(); render(); say('Deleted.');
-};
-$('showpw').onchange=e=>$('pw').type=$('pw2').type=e.target.checked?'text':'password';
-$('cancel').onclick=closeForm;
+$('del').onclick=deleteItem;
+$('cancel').onclick=$('cancel2').onclick=cancelForm;
 $('search').oninput=render;
-$('lockbtn').onclick=lock;
+$('search').onkeydown=e=>{if(e.key==='Escape'&&$('search').value){$('search').value='';render()}};
+$('lockbtn').onclick=()=>lock(false);
+$('f_name').oninput=()=>$('nameErr').textContent='';
 $('peek').onclick=()=>{
-  const p=$('f_pass'), flip=()=>p.type=p.type==='password'?'text':'password';
-  if(editing&&p.type==='password'&&!shown) needPin(flip); else flip();
-};
-$('gen').onclick=()=>{
-  const a='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%&*?', max=256-256%a.length;
-  let p=''; while(p.length<18){const n=rand(1)[0]; if(n<max)p+=a[n%a.length]}
-  $('f_pass').value=p; $('f_pass').type='text';
+  const hidden=$('f_pass').type==='password';
+  if(editing&&hidden&&!shown) needPin(()=>setPeek(true)); else setPeek(hidden);
 };
 $('form').onsubmit=async e=>{
   e.preventDefault();
-  const d={name:$('f_name').value,user:$('f_user').value,pass:$('f_pass').value,note:$('f_note').value};
-  if(editing)Object.assign(editing,d); else items.push(d);
-  await save(); closeForm(); render(); say('Saved.');
-};
-$('backup').onclick=()=>{
-  const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([stored()],{type:'application/json'}));
-  a.download='vault-backup.json'; a.click(); URL.revokeObjectURL(a.href);
+  const name=$('f_name').value.trim();
+  if(!name){$('nameErr').textContent='Please give this account a name.';return $('f_name').focus()}
+  const d={name,user:$('f_user').value.trim(),pass:$('f_pass').value,note:$('f_note').value};
+  const isNew=!editing;
+  if(editing)Object.assign(editing,d); else {items.push(d); openItem=d}
+  await save(); closeForm(); render(); say(isNew?name+' saved.':'Changes saved.','ok');
 };
 $('restore').onclick=()=>$('file').click();
 $('file').onchange=async e=>{
@@ -316,11 +685,19 @@ $('file').onchange=async e=>{
   try{
     const t=await f.text(), v=JSON.parse(t);
     if(!v.salt||!v.iv||!v.data) throw 0;
-    if(stored()&&!confirm('Replace the vault on this device with this backup?'))return;
-    localStorage.setItem(KEY,t); screen(); say('Restored. Unlock with that backup\'s master password.');
-  }catch(err){say('Not a valid backup file.')}
+    if(stored()&&!await confirmBox('Replace this vault?','The accounts on this device will be replaced by the ones in the backup file.','Replace'))return;
+    localStorage.setItem(KEY,t); screen(); say('Backup restored. Unlock with that backup’s master password.','ok'); $('pw').focus();
+  }catch(err){say('That file is not a valid My Vault backup.','err')}
 };
-['click','keydown','touchstart'].forEach(ev=>addEventListener(ev,idle));
+// Escape closes the open sheet (laptop)
+addEventListener('keydown',e=>{
+  if(e.key!=='Escape'||document.querySelector('dialog[open]'))return;
+  if(!$('form').classList.contains('hide'))cancelForm();
+  else if(!$('settings').classList.contains('hide'))closeSettings();
+});
+['click','keydown','touchstart','input'].forEach(ev=>addEventListener(ev,idle,{passive:true}));
+
+applyTheme(localStorage.getItem(THEME_KEY));
 screen();
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script></body></html>
