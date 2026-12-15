@@ -92,7 +92,7 @@ dialog::backdrop{background:#0008}
     <label for="f_pass">Password</label>
     <input id="f_pass" type="password" autocomplete="new-password">
     <div class="row">
-      <button type="button" id="gen" class="alt">Create password</button>
+      <button type="button" id="gen" class="alt">Create a strong password for me</button>
       <button type="button" id="peek" class="alt">Show / hide</button>
     </div>
     <details id="more"><summary>Add a note</summary><textarea id="f_note" rows="3" aria-label="Note"></textarea></details>
@@ -118,15 +118,16 @@ dialog::backdrop{background:#0008}
   <button id="add">+ Add</button>
 </section>
 <dialog id="ask">
-  <label for="ask_pin">Enter view password</label>
+  <label for="ask_pin" id="ask_l">Enter view password</label>
   <input id="ask_pin" type="password" autocomplete="off">
+  <input id="ask_pin2" type="password" autocomplete="off" placeholder="Type it again" class="hide">
   <small id="ask_err" role="alert"></small>
-  <div class="row"><button type="button" id="ask_no" class="alt">Cancel</button><button type="button" id="ask_ok">Show</button></div>
+  <div class="row"><button type="button" id="ask_no" class="alt">Cancel</button><button type="button" id="ask_ok">OK</button></div>
 </dialog>
 </main>
 <script>
 const KEY='myvault.v1', ITER=600000, $=id=>document.getElementById(id);
-let key=null, salt=null, items=[], editing=null, timer, pin='', shown=false, openItem=null, after=null;
+let creating=false, key=null, salt=null, items=[], editing=null, timer, pin='', shown=false, openItem=null, after=null;
 const svg=p=>'<svg viewBox="0 0 24 24" aria-hidden="true">'+p+'</svg>';
 const EYE=svg('<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>');
 const NOEYE=svg('<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/>');
@@ -221,16 +222,26 @@ function eyeIcon(){
 }
 function needPin(fn){
   if(shown) return fn();
-  if(!pin){closeForm();openSettings();return say('First create a view password.')}
-  after=fn; $('ask_pin').value=''; $('ask_err').textContent=''; $('ask').showModal();
+  creating=!pin; after=fn;
+  $('ask_l').textContent=creating?'Create a view password (4 or more). You will type it whenever you want to see a password.':'Enter view password';
+  $('ask_pin2').classList.toggle('hide',!creating); $('ask_pin2').value='';
+  $('ask_pin').value=''; $('ask_err').textContent=''; $('ask').showModal();
 }
-function checkPin(){
+async function checkPin(){
+  if(creating){
+    const n=$('ask_pin').value;
+    if(n.length<4){$('ask_err').textContent='Use at least 4 characters';return}
+    if(n!==$('ask_pin2').value){$('ask_err').textContent='Both do not match';return}
+    pin=n; await save(); creating=false; say('View password saved.');
+    const fn=after; after=null; $('ask').close(); if(fn)fn(); return;
+  }
   if($('ask_pin').value!==pin){$('ask_err').textContent='Wrong view password';$('ask_pin').value='';return}
   const fn=after; after=null; $('ask').close(); $('ask_pin').value=''; if(fn)fn();
 }
 function openSettings(){
   $('s_master').value=$('s_pin').value=$('s_pin2').value='';
-  $('pinstate').textContent=pin?'Already set. Enter the master password to change it.':'Not set. Needed to see passwords with the eye icon.';
+  $('pinstate').textContent=pin?'Already set. Enter the master password to change it.':'Not set yet. The app will ask you when you first tap the eye icon.';
+  $('s_master').classList.toggle('hide',!pin); $('s_master').previousElementSibling.classList.toggle('hide',!pin);
   $('settings').classList.remove('hide'); $('add').classList.add('hide');
 }
 function closeSettings(){
@@ -242,7 +253,7 @@ async function savePin(){
   if(n.length<4) return say('Use at least 4 characters.');
   if(n!==$('s_pin2').value) return say('View passwords do not match.');
   say('Please wait...');
-  try{
+  if(pin) try{
     const v=JSON.parse(stored()), k=await derive($('s_master').value,unb(v.salt));
     await crypto.subtle.decrypt({name:'AES-GCM',iv:unb(v.iv)},k,unb(v.data));
   }catch(e){return say('Wrong master password.')}
@@ -250,7 +261,7 @@ async function savePin(){
   pin=n; shown=false; eyeIcon(); await save(); closeSettings(); render(); say('View password saved.');
 }
 function openForm(i){
-  editing=i||null; $('form').reset(); $('f_pass').type='password'; $('form').classList.remove('hide');
+  editing=i||null; $('form').reset(); $('f_pass').type=i?'password':'text'; $('peek').classList.toggle('hide',!i); $('form').classList.remove('hide');
   $('title').textContent=i?'Edit account':'Add account'; $('del').classList.toggle('hide',!i); $('more').open=!!(i&&i.note); $('add').classList.add('hide');
   if(i){$('f_name').value=i.name;$('f_user').value=i.user;$('f_pass').value=i.pass;$('f_note').value=i.note}
   $('f_name').focus();
@@ -269,7 +280,7 @@ $('eye').onclick=()=>{
   needPin(()=>{shown=true;eyeIcon();render()});
 };
 $('ask_ok').onclick=checkPin;
-$('ask_pin').onkeydown=e=>{if(e.key==='Enter')checkPin()};
+$('ask_pin').onkeydown=$('ask_pin2').onkeydown=e=>{if(e.key==='Enter')checkPin()};
 $('ask_no').onclick=()=>{after=null;$('ask').close()};
 $('del').onclick=async()=>{
   const i=editing; if(!i||!confirm('Delete '+i.name+'?'))return;
@@ -286,7 +297,7 @@ $('peek').onclick=()=>{
 $('gen').onclick=()=>{
   const a='ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%&*?', max=256-256%a.length;
   let p=''; while(p.length<18){const n=rand(1)[0]; if(n<max)p+=a[n%a.length]}
-  $('f_pass').value=p;
+  $('f_pass').value=p; $('f_pass').type='text';
 };
 $('form').onsubmit=async e=>{
   e.preventDefault();
